@@ -51,3 +51,10 @@ git push -u origin main
 ```
 
 No subir `.env`, llaves ni contraseñas (el `.gitignore` ya excluye `node_modules/`, `.expo/` y `.env`).
+
+## Réplica Docker y despliegue desde cero en AWS
+
+La guía [Dokers/LEEME.md](Dokers/LEEME.md) explica cómo levantar Cloud, Fog e IoT,
+verificar la sincronización y crear una instalación nueva de Linux en AWS mediante
+CloudShell. Los comandos utilizan las fuentes de `Dokers/`, sin reutilizar las
+claves de los comprimidos originales.

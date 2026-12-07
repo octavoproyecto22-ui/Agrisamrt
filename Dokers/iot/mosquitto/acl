@@ -1,0 +1,19 @@
+user admin
+topic readwrite #
+
+user gwbridge
+topic readwrite au915_0/gateway/#
+
+user chirpstack
+topic readwrite au915_0/gateway/#
+topic readwrite application/#
+
+user adapter
+topic read application/+/device/+/event/up
+topic readwrite agrismart/lecturas/#
+
+user ingest
+topic read agrismart/lecturas/#
+
+user simulador
+topic write agrismart/lecturas/#

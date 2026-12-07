@@ -1,0 +1,8 @@
+:80 {
+    handle /v1/sync/* {
+        reverse_proxy fog-sync-api:8001
+    }
+    handle {
+        reverse_proxy fog-api:8000
+    }
+}

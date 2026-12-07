@@ -1,0 +1,8 @@
+:80 {
+    handle /v1/sync/* {
+        reverse_proxy sync-api:8001
+    }
+    handle {
+        reverse_proxy api:8000
+    }
+}

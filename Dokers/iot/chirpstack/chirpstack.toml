@@ -1,0 +1,28 @@
+[logging]
+  level="info"
+
+[postgresql]
+  dsn="postgres://chirpstack:$CHIRPSTACK_DB_PASSWORD@fog-db/chirpstack?sslmode=disable"
+  max_open_connections=10
+
+[redis]
+  servers=["redis://:$REDIS_PASSWORD@redis/"]
+
+[network]
+  net_id="000000"
+  enabled_regions=["au915_0"]
+
+[api]
+  bind="0.0.0.0:8080"
+  secret="$CHIRPSTACK_API_SECRET"
+
+[integration]
+  enabled=["mqtt"]
+
+  [integration.mqtt]
+    server="tcp://mosquitto:1883"
+    username="chirpstack"
+    password="$MQTT_PASS_CHIRPSTACK"
+    qos=1
+    clean_session=false
+    client_id="chirpstack-app"

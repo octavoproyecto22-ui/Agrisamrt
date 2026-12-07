@@ -42,3 +42,8 @@ yarn-error.*
 
 # secretos
 .env
+.env.*
+!.env.example
+.local/
+__pycache__/
+.pytest_cache/

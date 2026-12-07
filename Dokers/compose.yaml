@@ -1,0 +1,258 @@
+name: agrismart_replica
+
+x-api: &api
+  build: ./service
+  restart: unless-stopped
+  healthcheck:
+    test: [CMD, python, -c, "import json,urllib.request; assert json.load(urllib.request.urlopen('http://localhost:8000/health', timeout=4))['base_datos']"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 30s
+
+x-db: &db
+  image: postgis/postgis:16-3.4
+  restart: unless-stopped
+  environment: &db-env
+    POSTGRES_USER: agrismart
+    POSTGRES_DB: agrismart
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta python Dokers/preparar.py}
+    CHIRPSTACK_DB_PASSWORD: ${CHIRPSTACK_DB_PASSWORD:?Ejecuta preparar.py}
+  healthcheck:
+    test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U agrismart -d agrismart"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 20s
+
+services:
+  db:
+    <<: *db
+    volumes:
+      - cloud-db:/var/lib/postgresql/data
+      - ./db/10-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ./db/celdas.csv:/seed/celdas.csv:ro
+
+  api:
+    <<: *api
+    environment:
+      ARQUITECTURA: cloud
+      DATABASE_URL: postgresql://agrismart:${POSTGRES_PASSWORD}@db:5432/agrismart
+      WORKERS: "2"
+    depends_on:
+      db: {condition: service_healthy}
+
+  sync-api:
+    build: ./sync-cloud
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://agrismart:${POSTGRES_PASSWORD}@db:5432/agrismart
+      SERVIDOR_ID: aws
+      MODO: ${MODO:-auto}
+      UMBRAL_S: ${UMBRAL_S:-45}
+      LATIDO_TOKEN: ${LATIDO_TOKEN:?Ejecuta preparar.py}
+      AUTH_SECRET: ${AUTH_SECRET:?Ejecuta preparar.py}
+      ADMIN_INICIAL_USUARIO: ${ADMIN_INICIAL_USUARIO:-admin}
+      ADMIN_INICIAL_CLAVE: ${ADMIN_INICIAL_CLAVE:?Ejecuta preparar.py}
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import json,urllib.request; assert json.load(urllib.request.urlopen('http://localhost:8001/v1/sync/modo', timeout=4))['bd']"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["${BIND_IP:-127.0.0.1}:${PUBLIC_PORT:-8080}:80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api: {condition: service_healthy}
+      sync-api: {condition: service_healthy}
+
+  fog-db:
+    <<: *db
+    profiles: [fog]
+    volumes:
+      - fog-db:/var/lib/postgresql/data
+      - ./db/10-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ./db/20-chirpstack.sh:/docker-entrypoint-initdb.d/20-chirpstack.sh:ro
+      - ./db/celdas.csv:/seed/celdas.csv:ro
+
+  fog-api:
+    <<: *api
+    profiles: [fog]
+    environment:
+      ARQUITECTURA: fog
+      DATABASE_URL: postgresql://agrismart:${POSTGRES_PASSWORD}@fog-db:5432/agrismart
+      WORKERS: "2"
+    depends_on:
+      fog-db: {condition: service_healthy}
+
+  fog-sync-api:
+    build: ./sync-fog
+    restart: unless-stopped
+    profiles: [fog]
+    environment:
+      DATABASE_URL: postgresql://agrismart:${POSTGRES_PASSWORD}@fog-db:5432/agrismart
+      SERVIDOR_ID: edge
+      MODO: activo
+      AUTH_SECRET: ${AUTH_SECRET}
+      ADMIN_INICIAL_USUARIO: ${ADMIN_INICIAL_USUARIO:-admin}
+      ADMIN_INICIAL_CLAVE: ${ADMIN_INICIAL_CLAVE}
+    depends_on:
+      fog-db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8001/v1/sync/celdas', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  fog-proxy:
+    image: caddy:2
+    restart: unless-stopped
+    profiles: [fog]
+    ports: ["${BIND_IP:-127.0.0.1}:${FOG_PORT:-8081}:80"]
+    volumes:
+      - ./Caddyfile.fog:/etc/caddy/Caddyfile:ro
+    depends_on:
+      fog-api: {condition: service_healthy}
+      fog-sync-api: {condition: service_healthy}
+
+  replicador:
+    build: ./replicador
+    restart: unless-stopped
+    profiles: [fog]
+    environment:
+      DATABASE_URL: postgresql://agrismart:${POSTGRES_PASSWORD}@fog-db:5432/agrismart
+      CLOUD_API_URL: http://proxy
+      LATIDO_TOKEN: ${LATIDO_TOKEN}
+      AUTH_SECRET: ${AUTH_SECRET}
+      CADA_S: "5"
+    volumes:
+      - replica-estado:/estado
+    depends_on:
+      fog-proxy: {condition: service_started}
+      proxy: {condition: service_started}
+
+  latido:
+    image: curlimages/curl:8.10.1
+    restart: unless-stopped
+    profiles: [fog]
+    environment:
+      DESTINO: http://proxy
+      LOCAL: http://fog-proxy/health
+      LATIDO_TOKEN: ${LATIDO_TOKEN}
+      CADA: "10"
+    entrypoint: [sh, /latido.sh]
+    volumes:
+      - ./latido.sh:/latido.sh:ro
+    depends_on:
+      fog-proxy: {condition: service_started}
+      proxy: {condition: service_started}
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    profiles: [iot]
+    command: [redis-server, --appendonly, "yes", --requirepass, "${REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mqtt-init:
+    image: eclipse-mosquitto:2
+    profiles: [iot]
+    user: root
+    environment:
+      MQTT_PASS_CHIRPSTACK: ${MQTT_PASS_CHIRPSTACK}
+      MQTT_PASS_GWBRIDGE: ${MQTT_PASS_GWBRIDGE}
+      MQTT_PASS_ADAPTER: ${MQTT_PASS_ADAPTER}
+      MQTT_PASS_INGEST: ${MQTT_PASS_INGEST}
+      MQTT_PASS_SIMULADOR: ${MQTT_PASS_SIMULADOR}
+    entrypoint: [sh, /mqtt-init.sh]
+    volumes:
+      - mqtt-auth:/auth
+      - ./iot/mqtt-init.sh:/mqtt-init.sh:ro
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    profiles: [iot]
+    ports: ["${IOT_BIND_IP:-127.0.0.1}:1883:1883"]
+    volumes:
+      - ./iot/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./iot/mosquitto/acl:/mosquitto/config/acl:ro
+      - mqtt-auth:/auth:ro
+      - mqtt-data:/mosquitto/data
+    depends_on:
+      mqtt-init: {condition: service_completed_successfully}
+
+  chirpstack:
+    image: chirpstack/chirpstack:4
+    restart: unless-stopped
+    profiles: [iot]
+    command: -c /etc/chirpstack
+    environment:
+      CHIRPSTACK_DB_PASSWORD: ${CHIRPSTACK_DB_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      CHIRPSTACK_API_SECRET: ${CHIRPSTACK_API_SECRET}
+      MQTT_PASS_CHIRPSTACK: ${MQTT_PASS_CHIRPSTACK}
+    volumes: ["./iot/chirpstack:/etc/chirpstack:ro"]
+    ports: ["${IOT_BIND_IP:-127.0.0.1}:8082:8080"]
+    depends_on:
+      fog-db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mosquitto: {condition: service_started}
+
+  chirpstack-gateway-bridge:
+    image: chirpstack/chirpstack-gateway-bridge:4
+    restart: unless-stopped
+    profiles: [iot]
+    environment:
+      INTEGRATION__MQTT__AUTH__GENERIC__PASSWORD: ${MQTT_PASS_GWBRIDGE}
+    volumes: ["./iot/gateway-bridge:/etc/chirpstack-gateway-bridge:ro"]
+    ports: ["${IOT_BIND_IP:-127.0.0.1}:1700:1700/udp"]
+    depends_on:
+      mosquitto: {condition: service_started}
+
+  adapter:
+    build: ./adapter
+    restart: unless-stopped
+    profiles: [iot]
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: adapter
+      MQTT_PASS: ${MQTT_PASS_ADAPTER}
+    depends_on:
+      mosquitto: {condition: service_started}
+
+  ingest:
+    build: ./ingest
+    restart: unless-stopped
+    profiles: [iot]
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: ingest
+      MQTT_PASS: ${MQTT_PASS_INGEST}
+      API_URL: http://fog-api:8000
+    volumes: ["ingest-queue:/estado"]
+    depends_on:
+      mosquitto: {condition: service_started}
+      fog-api: {condition: service_healthy}
+
+volumes:
+  cloud-db:
+  fog-db:
+  replica-estado:
+  redis-data:
+  mqtt-auth:
+  mqtt-data:
+  ingest-queue:
