@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { db, deviceId } from './db';
-import { URL_LAN, URL_PUBLICA, INTERVALO_MS } from './config';
+import { URL_LAN, INTERVALO_MS } from './config';
 import { procesarZonas } from './zonas';
 
 // ---------- estado observable (lo usa la pantalla) ----------
@@ -78,14 +78,13 @@ export async function borrarNota(id: string) {
   void ciclo();
 }
 
-// ---------- 2) a que servidor hablar: LAN primero, luego la publica ----------
+// ---------- 2) servidor Fog local ----------
 async function elegirServidor(): Promise<string | null> {
-  for (const base of [URL_LAN, URL_PUBLICA].filter(Boolean)) {
-    try {
-      const r = await http(base, '/health', undefined, 2500);
-      if (r.ok && (await r.json()).base_datos) return base;
-    } catch { /* probar el siguiente */ }
-  }
+  if (!URL_LAN) return null;
+  try {
+    const r = await http(URL_LAN, '/health', undefined, 2500);
+    if (r.ok && (await r.json()).base_datos) return URL_LAN;
+  } catch { /* sin conexion con el servidor Fog local */ }
   return null;
 }
 
@@ -186,9 +185,9 @@ async function catalogos(base: string) {
   await db.withTransactionAsync(async () => {
     for (const l of lecturas) {
       await db.runAsync(
-        `INSERT OR REPLACE INTO lecturas (nodo_id, secuencia, medido_en, humedad_suelo, temperatura_suelo, temperatura_aire, humedad_aire, bateria_v)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        l.nodo_id, l.secuencia, l.medido_en, l.humedad_suelo, l.temperatura_suelo, l.temperatura_aire, l.humedad_aire, l.bateria_v);
+        `INSERT OR REPLACE INTO lecturas (nodo_id, secuencia, medido_en, humedad_suelo, temperatura_suelo, temperatura_aire, humedad_aire, ph, bateria_v)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        l.nodo_id, l.secuencia, l.medido_en, l.humedad_suelo, l.temperatura_suelo, l.temperatura_aire, l.humedad_aire, l.ph ?? null, l.bateria_v);
     }
   });
 }

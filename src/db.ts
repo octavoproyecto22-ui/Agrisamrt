@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS celdas (
 CREATE TABLE IF NOT EXISTS lecturas (
     nodo_id TEXT NOT NULL, secuencia INTEGER NOT NULL, medido_en TEXT NOT NULL,
     humedad_suelo REAL, temperatura_suelo REAL, temperatura_aire REAL,
-    humedad_aire REAL, bateria_v REAL,
+    humedad_aire REAL, ph REAL, bateria_v REAL,
     PRIMARY KEY (nodo_id, secuencia)
 );
 CREATE TABLE IF NOT EXISTS notas_campo (
@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS outbox (
 );
 CREATE TABLE IF NOT EXISTS sync_estado (clave TEXT PRIMARY KEY, valor TEXT);
 `);
+
+try { db.execSync('ALTER TABLE lecturas ADD COLUMN ph REAL;'); } catch { /* ya existe */ }
 
 // Identificador de este telefono: se genera una vez y se conserva.
 export function deviceId(): string {

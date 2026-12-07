@@ -42,3 +42,6 @@ yarn-error.*
 
 # secretos
 .env
+
+# builds locales
+*.apk

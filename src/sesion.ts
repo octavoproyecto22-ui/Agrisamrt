@@ -3,7 +3,7 @@
 // la app abre sin internet con la ultima sesion; el servidor la valida cuando hay conexion.
 import { useEffect, useState } from 'react';
 import { db } from './db';
-import { URL_LAN, URL_PUBLICA } from './config';
+import { URL_LAN } from './config';
 
 export type Rol = 'administrador' | 'agricultor';
 export type Usuario = { id: string; usuario: string; rol: Rol; activo: boolean; creado_en?: string };
@@ -36,18 +36,17 @@ export function useSesion(): Usuario | null {
 }
 
 // ---------- llamadas al servidor ----------
-// Igual que la sincronizacion: primero el servidor fisico (red local), luego AWS. Se usa el primero que
-// responda en /health con la base de datos viva.
+// Solo servidor fisico Fog en red local. Se verifica /health con la base de datos viva.
 async function elegirBase(): Promise<string> {
-  for (const base of [URL_LAN, URL_PUBLICA].filter(Boolean)) {
+  if (URL_LAN) {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 2500);
     try {
-      const r = await fetch(base + '/health', { signal: ctl.signal });
-      if (r.ok && (await r.json()).base_datos) return base;
-    } catch { /* probar el siguiente */ } finally { clearTimeout(t); }
+      const r = await fetch(URL_LAN + '/health', { signal: ctl.signal });
+      if (r.ok && (await r.json()).base_datos) return URL_LAN;
+    } catch { /* sin conexion con el servidor Fog local */ } finally { clearTimeout(t); }
   }
-  throw new ErrorApi(0, 'No hay conexion con el servidor. Revisa tu internet o la red local e intenta de nuevo.');
+  throw new ErrorApi(0, 'No hay conexion con el servidor Fog local. Revisa la red local e intenta de nuevo.');
 }
 
 async function llamar<T>(ruta: string, op: { metodo?: string; cuerpo?: unknown; auth?: boolean } = {}): Promise<T> {

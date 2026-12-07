@@ -2,17 +2,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { db } from '../db';
+import { ciclo } from '../sync';
 import { Caja, Chip, u } from '../ui';
 import { fmt, parseTs } from '../util';
 
 type Fila = {
   medido_en: string; humedad_suelo: number | null; temperatura_suelo: number | null;
-  temperatura_aire: number | null; humedad_aire: number | null; bateria_v: number | null;
+  temperatura_aire: number | null; humedad_aire: number | null; ph: number | null; bateria_v: number | null;
 };
 type Nodo = { nodo_id: string; c: number; ult: string };
 const VARIABLES = [
   { k: 'humedad_suelo', n: 'Humedad suelo', un: '%' },
   { k: 'temperatura_suelo', n: 'Temp. suelo', un: 'C' },
+  { k: 'ph', n: 'pH suelo', un: 'pH' },
   { k: 'temperatura_aire', n: 'Temp. aire', un: 'C' },
   { k: 'humedad_aire', n: 'Humedad aire', un: '%' },
   { k: 'bateria_v', n: 'Bateria', un: 'V' },
@@ -32,20 +34,24 @@ export default function Sensores() {
 
   useEffect(() => {
     const cargar = async () => {
-      const n = await db.getAllAsync<Nodo>('SELECT nodo_id, count(*) AS c, max(medido_en) AS ult FROM lecturas GROUP BY nodo_id ORDER BY nodo_id');
+      const n = await db.getAllAsync<Nodo>(
+        "SELECT nodo_id, count(*) AS c, max(medido_en) AS ult FROM lecturas GROUP BY nodo_id ORDER BY CASE WHEN nodo_id LIKE 'esp32%' THEN 0 ELSE 1 END, nodo_id"
+      );
       setNodos(n);
       const ult: Record<string, Fila> = {};
       for (const x of n) {
         const f = await db.getFirstAsync<Fila>(
-          'SELECT medido_en, humedad_suelo, temperatura_suelo, temperatura_aire, humedad_aire, bateria_v FROM lecturas WHERE nodo_id = ? ORDER BY medido_en DESC LIMIT 1', x.nodo_id);
+          'SELECT medido_en, humedad_suelo, temperatura_suelo, temperatura_aire, humedad_aire, ph, bateria_v FROM lecturas WHERE nodo_id = ? ORDER BY medido_en DESC LIMIT 1', x.nodo_id);
         if (f) ult[x.nodo_id] = f;
       }
       setUltimos(ult);
       setNodo((actual) => actual ?? n[0]?.nodo_id ?? null);
     };
     void cargar();
-    const t = setInterval(cargar, 10000);
-    return () => clearInterval(t);
+    void ciclo();
+    const t = setInterval(() => { void cargar(); }, 5000);
+    const tSync = setInterval(() => { void ciclo(); }, 10000);
+    return () => { clearInterval(t); clearInterval(tSync); };
   }, []);
 
   useEffect(() => {
@@ -53,11 +59,11 @@ export default function Sensores() {
     let vivo = true;
     const cargar = async () => {
       const f = await db.getAllAsync<Fila>(
-        'SELECT medido_en, humedad_suelo, temperatura_suelo, temperatura_aire, humedad_aire, bateria_v FROM lecturas WHERE nodo_id = ? ORDER BY medido_en', nodo);
+        'SELECT medido_en, humedad_suelo, temperatura_suelo, temperatura_aire, humedad_aire, ph, bateria_v FROM lecturas WHERE nodo_id = ? ORDER BY medido_en', nodo);
       if (vivo) setFilas(f);
     };
     void cargar();
-    const t = setInterval(cargar, 10000);
+    const t = setInterval(cargar, 5000);
     return () => { vivo = false; clearInterval(t); };
   }, [nodo]);
 
@@ -108,7 +114,7 @@ export default function Sensores() {
             style={[u.caja, nodo === n.nodo_id && { backgroundColor: '#cfe8cf' }]}>
             <Text style={u.negrita}>{n.nodo_id.length > 8 ? n.nodo_id.slice(-6) : n.nodo_id}  <Text style={u.chico}>({n.c} lecturas)</Text></Text>
             <Text style={u.chico}>
-              suelo {fmt(l?.humedad_suelo, 1)} % | {fmt(l?.temperatura_suelo, 1)} C | aire {fmt(l?.temperatura_aire, 1)} C | bat {fmt(l?.bateria_v)} V
+              suelo {fmt(l?.humedad_suelo, 1)} % | {fmt(l?.temperatura_suelo, 1)} C | pH {fmt(l?.ph, 2)} | aire {fmt(l?.temperatura_aire, 1)} C ({fmt(l?.humedad_aire, 0)} %)
               {baja ? '  BATERIA BAJA' : ''}
             </Text>
           </Pressable>

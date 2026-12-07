@@ -1,0 +1,7 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+RUN pip install --no-cache-dir pyserial httpx
+COPY bridge_serial_fog.py /app/bridge_serial_fog.py
+
+CMD ["python", "-u", "/app/bridge_serial_fog.py"]
