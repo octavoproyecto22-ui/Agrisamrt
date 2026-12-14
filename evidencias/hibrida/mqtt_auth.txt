@@ -1,0 +1,4 @@
+== sin usuario ==
+Connection error: Connection Refused: not authorised.
+== con usuario ==
+publicado sin errores

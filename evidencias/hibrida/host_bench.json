@@ -1,0 +1,10 @@
+{
+  "arquitectura": "hibrida",
+  "fecha": "2026-12-14T18:36:31Z",
+  "cpu_eventos_por_s": 9088.41,
+  "memoria_mib_por_s": 9776.73,
+  "disco_aleatorio_iops_lectura": 268,
+  "disco_aleatorio_iops_escritura": 268,
+  "disco_aleatorio_latencia_p95_ms": 107.47904,
+  "disco_secuencial_mb_por_s": 192
+}

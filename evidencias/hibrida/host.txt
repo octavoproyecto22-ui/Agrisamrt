@@ -1,0 +1,14 @@
+fecha:        2026-12-14T17:55:43-05:00
+host:         octavo-hibrido-ThinkSystem-SR250-V3
+so:           Ubuntu 24.04.5 LTS
+kernel:       7.0.0-44-generic
+cpu:          Intel(R) Xeon(R) 6337P
+nucleos:      12
+memoria:      15Gi
+docker:       Docker version 29.10.2, build 57d3ebd
+compose:      5.8.1
+reloj (NTP):  yes
+imagen:       agrismart/servicio-zonas:1.0.0  
+no construida
+imagen:       agrismart/ingesta:1.0.0  
+no construida

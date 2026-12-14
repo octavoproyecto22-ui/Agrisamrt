@@ -1,0 +1,11 @@
+Estado: activo
+Acceso: on (low)
+Predeterminado: deny (entrantes), allow (salientes), deny (enrutados)
+Perfiles nuevos: skip
+
+Hasta                      Acción      Desde
+-----                      ------      -----
+Anywhere on tailscale0     ALLOW IN    Anywhere                  
+22,1883/tcp                ALLOW IN    172.16.0.0/16             
+Anywhere (v6) on tailscale0 ALLOW IN    Anywhere (v6)             
+
