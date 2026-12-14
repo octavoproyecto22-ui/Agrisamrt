@@ -1,0 +1,72 @@
+# =====================================================================
+# BASE COMÚN de las tres arquitecturas. NO tiene valores propios de ninguna:
+# todo sale de comun.env, y lo único que cambia es ARQUITECTURA.
+# Se usa siempre a través de deploy/levantar.sh.
+# =====================================================================
+name: agrismart-${ARQUITECTURA:?definir ARQUITECTURA}
+
+x-comun: &comun
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+services:
+  mosquitto:
+    <<: *comun
+    image: ${IMAGEN_MOSQUITTO}
+    ports: ["${PUERTO_MQTT}:1883"]
+    cpus: ${CPU_BROKER}
+    mem_limit: ${MEM_BROKER}
+    entrypoint: ["/bin/sh", "/mosquitto/plantilla/arranque.sh"]
+    environment:
+      MQTT_USUARIO: ${MQTT_USUARIO:?exportar MQTT_USUARIO}
+      MQTT_CLAVE: ${MQTT_CLAVE:?exportar MQTT_CLAVE}
+    volumes:
+      - ./mosquitto:/mosquitto/plantilla:ro
+      - mosquitto-datos:/mosquitto/data
+
+  servicio:
+    <<: *comun
+    build: ../servicio
+    image: agrismart/servicio-zonas:${VERSION_SERVICIO}
+    environment:
+      ARQUITECTURA: ${ARQUITECTURA}
+      WORKERS: ${WORKERS_SERVICIO}
+    ports: ["${PUERTO_SERVICIO}:8000"]
+    cpus: ${CPU_SERVICIO}
+    mem_limit: ${MEM_SERVICIO}
+
+  ingesta:
+    <<: *comun
+    build: ../ingesta
+    image: agrismart/ingesta:${VERSION_INGESTA}
+    environment:
+      ARQUITECTURA: ${ARQUITECTURA}
+      MQTT_HOST: mosquitto
+      MQTT_TOPIC: ${MQTT_TOPIC}
+      MQTT_KEEPALIVE_S: ${MQTT_KEEPALIVE_S}
+      MQTT_QOS: ${MQTT_QOS}
+      MQTT_USUARIO: ${MQTT_USUARIO}
+      MQTT_CLAVE: ${MQTT_CLAVE}
+      DB_PATH: /datos/lecturas.db
+    ports: ["${PUERTO_INGESTA}:8001"]
+    cpus: ${CPU_INGESTA}
+    mem_limit: ${MEM_INGESTA}
+    volumes: [ingesta-datos:/datos]
+    depends_on: [mosquitto]
+
+  cadvisor:
+    <<: *comun
+    image: ${IMAGEN_CADVISOR}
+    ports: ["${PUERTO_CADVISOR}:8080"]
+    cpus: ${CPU_CADVISOR}
+    mem_limit: ${MEM_CADVISOR}
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+volumes:
+  mosquitto-datos:
+  ingesta-datos:

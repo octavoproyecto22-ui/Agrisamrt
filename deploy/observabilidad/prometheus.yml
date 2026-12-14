@@ -1,0 +1,43 @@
+# Prometheus corre en el computador de control (el mismo que genera la carga).
+# Reemplazar IP_EC2, IP_HP_FOG e IP_HP_HIBRIDA por las IP de Tailscale (100.x.y.z) de cada servidor.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: servicio
+    static_configs:
+      - targets: ["IP_EC2:8000"]
+        labels: { arquitectura: cloud }
+      - targets: ["IP_HP_FOG:8000"]
+        labels: { arquitectura: fog }
+      - targets: ["IP_HP_HIBRIDA:8000"]
+        labels: { arquitectura: hibrida }
+  - job_name: ingesta
+    static_configs:
+      - targets: ["IP_EC2:8001"]
+        labels: { arquitectura: cloud }
+      - targets: ["IP_HP_FOG:8001"]
+        labels: { arquitectura: fog }
+      - targets: ["IP_HP_HIBRIDA:8001"]
+        labels: { arquitectura: hibrida }
+  - job_name: sincronizador
+    static_configs:
+      - targets: ["IP_HP_HIBRIDA:8002"]
+        labels: { arquitectura: hibrida }
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["IP_EC2:8080"]
+        labels: { arquitectura: cloud }
+      - targets: ["IP_HP_FOG:8080"]
+        labels: { arquitectura: fog }
+      - targets: ["IP_HP_HIBRIDA:8080"]
+        labels: { arquitectura: hibrida }
+  - job_name: node
+    static_configs:
+      - targets: ["IP_EC2:9100"]
+        labels: { arquitectura: cloud }
+      - targets: ["IP_HP_FOG:9100"]
+        labels: { arquitectura: fog }
+      - targets: ["IP_HP_HIBRIDA:9100"]
+        labels: { arquitectura: hibrida }

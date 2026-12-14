@@ -1,0 +1,14 @@
+name: pruebas
+on: [push, pull_request]
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r servicio/requirements.txt -r ingesta/requirements.txt pytest httpx
+      - run: pytest -q
+        env: { INGESTA_SIN_MQTT: "1", DB_PATH: /tmp/lecturas.db }
+      - name: Las tres arquitecturas con la misma configuración
+        run: python herramientas/verificar_configuracion.py

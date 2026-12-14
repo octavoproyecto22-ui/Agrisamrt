@@ -1,0 +1,8 @@
+{
+  "_nota": "Fase 1 (infraestructura). SLO provisionales, IGUALES para las tres arquitecturas. Solo el docente los cambia.",
+  "disponibilidad_pct": 99.5,
+  "latencia_salud_p95_ms": 300,
+  "tasa_error_max_pct": 1.0,
+  "perdida_mqtt_max_pct_sin_cortes": 0.1,
+  "tiempo_restauracion_objetivo_s": 60
+}

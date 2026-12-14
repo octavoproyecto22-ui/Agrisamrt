@@ -1,0 +1,69 @@
+# =====================================================================
+# FASE 1 · INFRAESTRUCTURA — igual en las tres arquitecturas (todavía sin el sistema AgriSmart).
+# Valores en comun.env; lo único que cambia es ARQUITECTURA. Se usa con deploy/levantar_infra.sh.
+# =====================================================================
+name: infra-${ARQUITECTURA:?definir ARQUITECTURA}
+
+x-comun: &comun
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+services:
+  mosquitto:
+    <<: *comun
+    image: ${IMAGEN_MOSQUITTO}
+    entrypoint: ["/bin/sh", "/mosquitto/plantilla/arranque.sh"]
+    environment:
+      MQTT_USUARIO: ${MQTT_USUARIO:?exportar MQTT_USUARIO}
+      MQTT_CLAVE: ${MQTT_CLAVE:?exportar MQTT_CLAVE}
+    ports: ["${PUERTO_MQTT}:1883"]
+    cpus: ${CPU_BROKER}
+    mem_limit: ${MEM_BROKER}
+    volumes:
+      - ./mosquitto:/mosquitto/plantilla:ro
+      - mosquitto-datos:/mosquitto/data
+
+  banco:
+    <<: *comun
+    build: ../infraestructura/banco
+    image: agrismart/banco-prueba:${VERSION_BANCO}
+    environment:
+      ARQUITECTURA: ${ARQUITECTURA}
+      WORKERS: ${WORKERS_SERVICIO}
+    ports: ["${PUERTO_SERVICIO}:8000"]
+    cpus: ${CPU_SERVICIO}
+    mem_limit: ${MEM_SERVICIO}
+
+  iperf3:
+    <<: *comun
+    image: ${IMAGEN_IPERF3}
+    command: ["-s"]
+    ports: ["${PUERTO_IPERF3}:5201"]
+    cpus: ${CPU_BROKER}
+    mem_limit: ${MEM_BROKER}
+
+  node-exporter:
+    <<: *comun
+    image: ${IMAGEN_NODE_EXPORTER}
+    command: ["--path.rootfs=/host"]
+    pid: host
+    ports: ["${PUERTO_NODE_EXPORTER}:9100"]
+    cpus: ${CPU_CADVISOR}
+    mem_limit: ${MEM_CADVISOR}
+    volumes: ["/:/host:ro,rslave"]
+
+  cadvisor:
+    <<: *comun
+    image: ${IMAGEN_CADVISOR}
+    ports: ["${PUERTO_CADVISOR}:8080"]
+    cpus: ${CPU_CADVISOR}
+    mem_limit: ${MEM_CADVISOR}
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+volumes:
+  mosquitto-datos:
