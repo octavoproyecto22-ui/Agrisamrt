@@ -1,0 +1,9 @@
+{
+  "subidos": 50,
+  "fallidos": 0,
+  "segundos": 184.895,
+  "mb_por_s": 0.27,
+  "listar_bucket": "rechazado",
+  "descargar_objeto": "rechazado",
+  "minimo_privilegio_correcto": true
+}
