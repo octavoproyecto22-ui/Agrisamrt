@@ -48,3 +48,35 @@ Integrantes: Adrian Medina, _(completar)_
 - Caos (sonda de 30 min) y reinicio del servidor.
 - Sonda de 24 h: viernes 18, 16:00 → sábado 19, 16:00.
 - Pedir a TI la reserva de la IP 172.16.40.249 en el DHCP.
+
+---
+
+## Martes 15 de diciembre de 2026
+
+### Qué se hizo
+
+| Hora | Actividad | Quién |
+|---|---|---|
+| 10:20 | Comprobación del servidor: los 5 contenedores en Up desde el día anterior, banco en healthy, `/salud` responde ok. | Adrian Medina |
+| 10:30 | Prometheus propio en el computador del laboratorio (fuera del repositorio, sin tocar `deploy/`): destinos `servicio`, `cadvisor` y `node` en UP. | Adrian Medina |
+| 13:49 | k6 de escalones, 1 → 128 usuarios, 15 min → `estres-estres.json`: p95 de 661 ms, 0 % de errores. | Adrian Medina |
+| 14:11 | k6 de pico, 1 → 64 usuarios → `estres-pico.json`: p95 de 317 ms, 0 % de errores. | Adrian Medina |
+| 14:31 | k6 de resistencia, 8 usuarios, 31 min → `estres-resistencia.json`: p95 de 175 ms, 0 % de errores (1 petición cortada por tiempo de 229 190). Registro de `docker stats` del banco cada 6 s → `banco_resistencia.csv`. | Adrian Medina |
+| 14:35 | Revisión del repositorio del docente en GitLab (`agrismart-arquitecturas`): solo la rama `main`. `deploy/` e `infraestructura/` son idénticos a lo desplegado. Regla: no se modifica `main`; todo entra por merge request. | Adrian Medina |
+| 14:52 | Lectura de las guías actualizadas del 15/12: S3 en la cuenta del docente (us-east-1, usuario `grupo-hibrida`), claves en `~/.agrismart/aws.env`, hostname `agrismart-hibrida`, repositorio en GitLab. | Adrian Medina |
+| 17:40 | `graficos.png` (CPU y memoria del banco, CPU del servidor, red y p95 del servicio) y `analisis.md` (punto de quiebre y cuello de botella). | Adrian Medina |
+| 17:46 | Hostname del servidor cambiado a `agrismart-hibrida`; `host.txt` regenerado. | Adrian Medina |
+
+### Problemas y solución
+
+| Problema | Causa | Solución |
+|---|---|---|
+| El computador del laboratorio no llega al servidor por Tailscale. | Desde el Wi-Fi de la UTC no se alcanza el servidor de control de Tailscale (*context deadline exceeded*). | Las pruebas se hicieron por la LAN (172.16.40.249), en la misma red donde Tailscale iría directo. Reportado al docente. |
+| Las consultas de cAdvisor (`container_*{name=~".*banco.*"}`) quedan vacías. | cAdvisor v0.49.1 (fijado en `comun.env`) no reconoce los contenedores con Docker 29 (`failed to identify the read-write layer ID`). | Se midió la CPU y la memoria del banco con `docker stats` durante la resistencia. Reportado al docente, sin modificar `comun.env`. |
+| No hubo punto de quiebre en el estrés. | El servicio se mantuvo dentro de la referencia hasta 128 usuarios. | Se informa en `analisis.md` junto con el cuello de botella: la CPU del contenedor llega a su límite de 2 núcleos. |
+| El servidor muestra "Es necesario reiniciar el sistema". | Actualización de systemd del 14/12. | Se reinicia en la prueba de reinicio (criterio 17). |
+
+### Pendiente
+- Desde el laboratorio, por la LAN: `red.sh`, carga MQTT y cortes de 60 y 300 s, caos con la sonda de 30 min, reinicio del servidor y BIOS (`bios.png`).
+- Del docente: clave de Tailscale de servidores, usuario `grupo-hibrida` y alta como Developer en GitLab. Después: rehacer S3 en us-east-1 y pasar `/opt/agrismart` a GitLab.
+- Sonda de 24 h: viernes 18, 16:00 → sábado 19, 16:00.
