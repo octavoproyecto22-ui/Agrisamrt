@@ -1,0 +1,12 @@
+{
+  "arquitectura": "hibrida",
+  "tipo": "pico",
+  "duracion_s": 260,
+  "peticiones": 28808,
+  "peticiones_por_s": 110.8,
+  "p95_ms": 316.5,
+  "p99_ms": 403.2,
+  "max_ms": 617.1,
+  "tasa_error": 0,
+  "usuarios_max": 64
+}

@@ -1,0 +1,12 @@
+{
+  "arquitectura": "hibrida",
+  "tipo": "estres",
+  "duracion_s": 900,
+  "peticiones": 150693,
+  "peticiones_por_s": 167.42,
+  "p95_ms": 661.3,
+  "p99_ms": 894.8,
+  "max_ms": 6647.2,
+  "tasa_error": 0,
+  "usuarios_max": 128
+}

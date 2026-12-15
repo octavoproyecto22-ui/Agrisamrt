@@ -1,0 +1,12 @@
+{
+  "arquitectura": "hibrida",
+  "tipo": "resistencia",
+  "duracion_s": 1890,
+  "peticiones": 229190,
+  "peticiones_por_s": 121.26,
+  "p95_ms": 174.6,
+  "p99_ms": 414.1,
+  "max_ms": 60003.5,
+  "tasa_error": 0,
+  "usuarios_max": 8
+}
