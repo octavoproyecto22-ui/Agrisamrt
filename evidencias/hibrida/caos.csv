@@ -1,0 +1,4 @@
+escenario,ts_falla_ms,ts_recuperado_ms,restauracion_s,resultado
+caida-servicio,1797438317973,1797438320065,2,ok
+caida-broker,1797438440067,1797438442152,2,ok
+reinicio-total,1797438562154,1797438564097,1,ok
