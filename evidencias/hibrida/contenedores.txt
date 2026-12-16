@@ -1,6 +1,6 @@
-NAME                            IMAGE                              COMMAND                  SERVICE         CREATED              STATUS                        PORTS
-infra-hibrida-banco-1           agrismart/banco-prueba:1.0.0       "sh -c 'exec uvicorn…"   banco           About a minute ago   Up About a minute (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
-infra-hibrida-cadvisor-1        gcr.io/cadvisor/cadvisor:v0.49.1   "/usr/bin/cadvisor -…"   cadvisor        About a minute ago   Up About a minute (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
-infra-hibrida-iperf3-1          networkstatic/iperf3:latest        "iperf3 -s"              iperf3          About a minute ago   Up About a minute             0.0.0.0:5201->5201/tcp, [::]:5201->5201/tcp
-infra-hibrida-mosquitto-1       eclipse-mosquitto:2.0.20           "/bin/sh /mosquitto/…"   mosquitto       About a minute ago   Up About a minute             0.0.0.0:1883->1883/tcp, [::]:1883->1883/tcp
-infra-hibrida-node-exporter-1   prom/node-exporter:v1.8.2          "/bin/node_exporter …"   node-exporter   About a minute ago   Up About a minute             0.0.0.0:9100->9100/tcp, [::]:9100->9100/tcp
+NAME                            IMAGE                                                                     COMMAND                  SERVICE         CREATED          STATUS                  PORTS
+infra-hibrida-banco-1           sha256:438958b03e49ed67f2e8403af64e4b4de29aa496210b91c8860915b796f4f914   "sh -c 'exec uvicorn…"   banco           41 hours ago     Up 41 hours (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+infra-hibrida-cadvisor-1        gcr.io/cadvisor/cadvisor:v0.49.1                                          "/usr/bin/cadvisor -…"   cadvisor        41 hours ago     Up 41 hours (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+infra-hibrida-iperf3-1          networkstatic/iperf3:latest                                               "iperf3 -s"              iperf3          41 hours ago     Up 41 hours             0.0.0.0:5201->5201/tcp, [::]:5201->5201/tcp
+infra-hibrida-mosquitto-1       eclipse-mosquitto:2.0.20                                                  "/bin/sh /mosquitto/…"   mosquitto       25 seconds ago   Up 24 seconds           0.0.0.0:1883->1883/tcp, [::]:1883->1883/tcp
+infra-hibrida-node-exporter-1   prom/node-exporter:v1.8.2                                                 "/bin/node_exporter …"   node-exporter   41 hours ago     Up 41 hours             0.0.0.0:9100->9100/tcp, [::]:9100->9100/tcp
