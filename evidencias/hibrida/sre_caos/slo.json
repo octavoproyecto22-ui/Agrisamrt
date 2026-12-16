@@ -1,0 +1,15 @@
+{
+  "arquitectura": "hibrida",
+  "sondeos": 720,
+  "disponibilidad_pct": 84.028,
+  "slo_disponibilidad_pct": 99.5,
+  "cumple_slo_disponibilidad": false,
+  "presupuesto_error_pct": 0.5,
+  "presupuesto_consumido_pct_del_total": 3194.4,
+  "latencia_salud_p95_ms": 109.3,
+  "slo_latencia_salud_p95_ms": 300,
+  "cumple_slo_latencia": true,
+  "incidentes": 2,
+  "tiempo_restauracion_medio_s": 285.8,
+  "tiempo_restauracion_max_s": 289.8
+}

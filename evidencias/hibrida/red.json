@@ -1,0 +1,12 @@
+{
+  "arquitectura": "hibrida",
+  "destino": "172.16.40.249",
+  "fecha": "2026-12-16T15:29:29Z",
+  "ping_perdida_pct": 0,
+  "rtt_min_ms": 2.430,
+  "rtt_prom_ms": 10.074,
+  "rtt_max_ms": 137.200,
+  "jitter_mdev_ms": 18.343,
+  "subida_mbps": 92.6,
+  "bajada_mbps": 90.1
+}

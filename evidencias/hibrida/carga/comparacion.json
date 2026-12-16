@@ -1,0 +1,10 @@
+{
+  "corrida": "",
+  "generadas": 85400,
+  "recibidas_unicas": 85400,
+  "perdidas": 0,
+  "perdida_pct": 0.0,
+  "primeras_faltantes": [],
+  "retardo_p50_ms": 5881,
+  "retardo_p95_ms": 49132
+}
