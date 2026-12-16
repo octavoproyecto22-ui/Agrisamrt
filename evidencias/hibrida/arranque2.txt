@@ -1,0 +1,11 @@
+Startup finished in 31.571s (firmware) + 9.086s (loader) + 4.179s (kernel) + 1min 9.947s (userspace) = 1min 54.785s 
+graphical.target reached after 1min 9.931s in userspace.
+
+35.932s e2scrub_reap.service
+32.239s plymouth-quit-wait.service
+19.106s containerd.service
+15.298s docker.service
+12.310s apport.service
+11.378s NetworkManager.service
+ 9.220s dev-sda2.device
+ 8.842s udisks2.service

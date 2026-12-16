@@ -1,0 +1,11 @@
+reboot_ordenado: 2026-12-16 11:57:23
+servicio_caido:  2026-12-16 11:57:38
+salud_ok:        2026-12-16 11:59:36
+arranque_del_sistema: 2026-12-16 11:58:16
+
+infra-hibrida-mosquitto-1	Up 2 minutes
+infra-hibrida-banco-1	Up 2 minutes (healthy)
+infra-hibrida-iperf3-1	Up 2 minutes
+infra-hibrida-node-exporter-1	Up 2 minutes
+infra-hibrida-cadvisor-1	Up 2 minutes (healthy)
+{"estado":"ok","version":"1.0.0","arquitectura":"hibrida","fase":"infraestructura","nodo":"b4c381eb56b9"}
