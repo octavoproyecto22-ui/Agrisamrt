@@ -80,3 +80,42 @@ Integrantes: Adrian Medina, _(completar)_
 - Desde el laboratorio, por la LAN: `red.sh`, carga MQTT y cortes de 60 y 300 s, caos con la sonda de 30 min, reinicio del servidor y BIOS (`bios.png`).
 - Del docente: clave de Tailscale de servidores, usuario `grupo-hibrida` y alta como Developer en GitLab. Después: rehacer S3 en us-east-1 y pasar `/opt/agrismart` a GitLab.
 - Sonda de 24 h: viernes 18, 16:00 → sábado 19, 16:00.
+
+---
+
+## Miércoles 16 de diciembre de 2026
+
+### Qué se hizo
+
+| Hora | Actividad | Quién |
+|---|---|---|
+| 10:29 | `pruebas/infra/red.sh` por la LAN → `red.json`: 0 % de pérdida, latencia promedio de 10 ms, ~91 Mbps de subida y bajada. | Adrian Medina |
+| 10:35 | Redespliegue de mosquitto con la clave MQTT común de los tres grupos; `mqtt_auth.txt` regenerado (sin usuario: rechazado; con usuario: publicado). | Adrian Medina |
+| 10:38 | `corte_simulador.sh hibrida … carga` (200 nodos, 10 min) → 85 400 generadas y 85 400 recibidas, 0 % de pérdida. | Adrian Medina |
+| 11:07 | `corte_simulador.sh hibrida … corte60` → 3 000 de 3 000, 0 % de pérdida, recuperación en 13 s. | Adrian Medina |
+| 11:12 | `corte_simulador.sh hibrida … corte300` → 5 400 de 5 400, 0 % de pérdida, recuperación en 16 s. | Adrian Medina |
+| 11:20 | Suspensión e hibernación deshabilitadas en el servidor (`systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target`). | Adrian Medina |
+| 11:22 | Sonda de caos de 30 min en el laboratorio y, en paralelo, `caos_infra.sh hibrida todos` en el servidor → `caos.csv`: servicio en 2 s, broker en 2 s y reinicio de contenedores en 1 s. | Adrian Medina |
+| 11:31 | Primer reinicio del servidor → `reinicio.txt`: 5 min 05 s hasta `/salud` ok. | Adrian Medina |
+| 11:53 | Fin de la sonda de caos → `sre_caos/`: 84 % de disponibilidad (por el reinicio), p95 de 109 ms, 2 incidentes. | Adrian Medina |
+| 11:56 | Se desactivó el ajuste `espera-ip.conf` que quedó del Módulo 6, con respaldo en `/opt/agrismart-m6/`. | Adrian Medina |
+| 11:57 | Segundo reinicio → `reinicio2.txt` y `arranque2.txt`: 2 min 13 s hasta `/salud` ok; `docker.service` pasó de 3 min 7 s a 15 s. | Adrian Medina |
+| 12:06 | `runbook.md` y `postmortem.md`. | Adrian Medina |
+| 12:10 | Resultados del laboratorio copiados a `evidencias/hibrida/` (`red.json`, `carga/`, `corte60/`, `corte300/`, `sre_caos/`), solo los archivos que pide la guía. | Adrian Medina |
+
+### Problemas y solución
+
+| Problema | Causa | Solución |
+|---|---|---|
+| La carga MQTT fallaba con "not authorised". | La clave se pegó repetida al exportarla y mosquitto quedó desplegado con una clave distinta a la del grupo. | Se abortó la carga, se exportó la clave limpia y se redesplegó; solo se recreó mosquitto. Se repitió la carga desde cero. |
+| `corte_simulador.sh` daba duraciones de corte un millón de veces mayores y la recuperación vacía. | En Ubuntu 26.04 (WSL), `date +%s%3N` de uutils devuelve nanosegundos en lugar de milisegundos. | Envoltorio de `date` en `~/bin` del computador del laboratorio (fuera del repositorio) que devuelve milisegundos. Los cortes se repitieron. Reportado al docente. |
+| `caos_infra.sh` fallaba en la caída del servicio. | La imagen del banco no trae el comando `kill`. | Se usó una copia temporal del script que solo cambia `kill -TERM 1` por `sh -c 'kill -TERM 1'` (diferencia de 2 líneas); la copia se borró. El script original no se modificó. Reportado al docente. |
+| El reinicio del servidor tardó 5 min. | Ajuste de systemd del Módulo 6 que hacía esperar 180 s a Docker por una IP que ya no está configurada. | Se desactivó con respaldo y se verificó con un segundo reinicio (2 min 13 s). Detalle en `postmortem.md`. |
+| La edición de Ubuntu es distinta a la del grupo Fog (Desktop frente a Server). | Así se instalaron los servidores. | El docente indicó que no hay problema mientras la configuración sea igual. Se revisa con `huella_espejo.sh`. |
+
+### Pendiente
+- BIOS: encendido automático al volver la energía → `bios.png`.
+- Comparar `huella_espejo.sh` con el servidor del grupo Fog.
+- Del docente: clave de Tailscale de servidores, usuario `grupo-hibrida` (rehacer S3 en us-east-1) y alta como Developer en GitLab; después pasar `/opt/agrismart` a GitLab.
+- Sonda de 24 h: viernes 18, 16:00 → sábado 19, 16:00.
+- 22/12: DORA (`dora.json`, `dora.md`) y merge request "Fase 1 · Híbrida".

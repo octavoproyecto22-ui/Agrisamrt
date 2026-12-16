@@ -1,6 +1,6 @@
 # Análisis de resultados · Fase 1 · Híbrida
 
-Grupo 3 · Híbrida (servidor Lenovo ThinkSystem SR250 V3 + S3) · Pruebas del 15/12/2026, generador en el computador del laboratorio (WSL, k6 v2.4.0)
+Grupo 3 · Híbrida (servidor Lenovo ThinkSystem SR250 V3 + S3) · Pruebas del 15 y 16/12/2026, generador en el computador del laboratorio (WSL, k6 v2.4.0)
 
 ## 1. Condiciones de la medición
 
@@ -54,18 +54,27 @@ Como el límite es una decisión de configuración igual para los tres grupos (2
 | Memoria (sysbench) | 9 777 MiB/s |
 | Disco aleatorio 4K (fio) | 268 IOPS de lectura y 268 de escritura, p95 de 107 ms (HDD) |
 | Disco secuencial 1M | 192 MB/s |
-| Red (`red.json`) | *Pendiente: pérdida, latencia y Mbps (se mide el 16/12 por la LAN)* |
+| Red (`red.json`, LAN de la UTC por Wi-Fi) | **0 % de pérdida** en 200 pings; latencia mín. 2,4 / prom. 10,1 / máx. 137 ms, variación 18,3 ms; iperf3 92,6 Mbps de subida y 90,1 de bajada |
 
-## 5. Cortes de red con el gateway simulado
+## 5. Carga MQTT y cortes de red con el gateway simulado
 
-*Pendiente (16/12).* En la Híbrida el gateway simulado es persistente: guarda cada lectura en `cola.db` y la reenvía al volver la red. Se espera **0 % de pérdida** en los cortes de 60 y 300 s, con lecturas que llegan tarde. La diferencia con Fog, que pierde unas 600 y unas 3 000 lecturas, mide el efecto del almacenamiento en el gateway.
+En la Híbrida el gateway simulado es **persistente**: guarda cada lectura en `cola.db` y la envía con QoS 1 (máximo 20 sin confirmar). Durante un corte acumula; al volver la red reenvía en orden.
 
-| Prueba | Generadas | Recibidas | Pérdida | Retardo p95 | Recuperación |
-|---|---|---|---|---|---|
-| Carga (200 nodos, 10 min) | | | | | |
-| Corte 60 s | | | | | |
-| Corte 300 s | | | | | |
+| Prueba | Generadas | Recibidas | Pérdida | Retardo p50 | Retardo p95 | Duración del corte | Recuperación |
+|---|---|---|---|---|---|---|---|
+| Carga (200 nodos, 10 min) | 85 400 | 85 400 | **0 %** | 5,9 s | 49,1 s | — | — |
+| Corte 60 s (10 nodos) | 3 000 | 3 000 | **0 %** | 0,12 s | 52,3 s | 61,1 s | 13,0 s |
+| Corte 300 s (10 nodos) | 5 400 | 5 400 | **0 %** | 46,0 s | 279,7 s | 301,1 s | 16,1 s |
+
+- **Cortes: cumple la referencia de la Híbrida** (0 % de pérdida; las lecturas llegan tarde). Las ~600 y ~3 000 lecturas generadas durante los cortes, que Cloud y Fog pierden con el gateway volátil, aquí se guardaron y llegaron al volver la red. El retardo p95 ≈ duración del corte es justamente ese grupo de lecturas que esperó en la cola. Tras volver la red, la cola se vació en 13 y 16 s.
+- **Carga: 0 % de pérdida** (referencia ≤ 0,1 %).
+- **La carga generó 85 400 lecturas y no las 120 000 nominales** (200 × 600 s). El gateway persistente escribe cada lectura en SQLite antes de enviarla, en el computador del laboratorio. Con 200 nodos, cada ciclo tardó ~1,4 s en lugar de 1 s (427 ciclos en 10 min). Es un límite del generador, no del servidor. Al comparar con Fog se usa el **porcentaje de pérdida**, no el número absoluto.
+- **Retardo de la carga (p95 de 49 s):** con 200 nodos el envío queda limitado por la ventana de 20 mensajes sin confirmar de QoS 1, y las lecturas esperan en la cola del gateway. El servidor no es el que retrasa: no hubo pérdidas, y el broker tiene su propio límite de 0,5 CPU, igual en los tres grupos.
 
 ## 6. S3 con permisos mínimos
 
 50 de 50 archivos subidos; listar el bucket y descargar un objeto fueron **rechazados** (`"minimo_privilegio_correcto": true`). La velocidad (0,27 MB/s) no refleja la red ni el bucket: `prueba_s3.sh` arranca un contenedor `amazon/aws-cli` por cada archivo, unos 4 s cada uno. El script genera JSON con coma decimal si el servidor está en español, así que se ejecutó con `LC_NUMERIC=C`, sin modificarlo (reportado al docente).
+
+## 7. Caos y reinicio
+
+Las tres fallas de `caos.csv` se recuperaron solas: caída del servicio en 2 s, del broker en 2 s y reinicio de contenedores en 1 s, todas por debajo del objetivo de 60 s. La sonda de 30 min (`sre_caos/`) dio p95 de 109 ms y disponibilidad de 84 %. Esa disponibilidad la explica el reinicio del servidor, que tardó 5 min 05 s por un ajuste sobrante del Módulo 6. Una vez corregido, el reinicio tarda 2 min 13 s (`reinicio.txt`, `reinicio2.txt`). Ver `postmortem.md`.
